@@ -17,6 +17,17 @@
 | VESM_3B | [ntranoslab/vesm](https://github.com/ntranoslab/vesm) |
 | GPN-Star | [songlab/gpn-star-scores](https://huggingface.co/datasets/songlab/gpn-star-scores), `gpn-star-galGal6-v77-85m` |
 
+## References
+Ancestral allele inference
+- [Bortoluzzi et al.](https://peercommunityjournal.org/item/10.24072/pcjournal.474.pdf)
+
+Singleton enrichment
+- [Ye et al.](https://www.nature.com/articles/s41586-026-11005-5)
+
+Code adapted from Oliver P. Stuart:
+- [Deleterious mutation analysis](https://github.com/OliverPStuart/Daustralis_Purging_Manuscript/blob/main/Scripts/RScripts/deleterious_mutation_analysis.R)
+- [Jackknife analysis](https://github.com/OliverPStuart/2025_Jackknife_Review/blob/main/code/analysis_code.R)
+
 ## 1. Assemble the SNP panels and annotate derived alleles
 
 Start with the joint, site-QC-passed autosomal SNP VCF, retaining per-sample DP and GQ. Mask individual GTs first. A single `|` combines conditions within each sample. Recalculate missingness after each group subset and recompute pooled AC and AN from all 415 genotypes.
@@ -389,7 +400,7 @@ table = [[single_target, common_target], [single_ref, common_ref]]
 ci = odds_ratio(table, kind="conditional").confidence_interval(confidence_level=0.95)
 ```
 
-## 4. Estimate generational changes in burden and allele frequency (Figs. 3–4)
+## 4. Estimate generational changes in genetic load and predicted deleterious allele frequency (Figs. 3–4)
 
 The generational primary analysis specifies four annotations (LoF, VESM-3B, chCADD, GPN-Star). The separate exploratory phenotype screen includes SIFT as a fifth predictor. The four-class BH families below belong to the genomic comparisons. Table S1 gives model-specific posterior intervals.
 
@@ -491,11 +502,13 @@ estimate <- B * theta - sum((1 - m/n) * x)
 se <- sqrt(mean(((n - m)/m) * (x - weighted.mean(x, m))^2))
 ```
 
-These are the variance and point-estimate formulas used for the reported R_XY results. The reported SE is a weighted block-jackknife approximation centred on the site-weighted mean of the delete-one estimates. The unequal-block pseudovalue variance in Busing et al. is a distinct estimator. Substituting it changes SEs, intervals and tests and requires the deletion replicates and re-computation of the associated BH family. For a sensitivity analysis on the same deletions, use `h <- n/m`, `tau <- h*theta - (h-1)*x` and `sqrt(mean((tau - estimate)^2/(h-1)))` (use it only when all h > 1). [Weighted jackknife formulae](https://reich.hms.harvard.edu/sites/reich.hms.harvard.edu/files/inline-files/wjack.pdf)
+These are the variance and point-estimate formulas used for the reported R_XY results. The reported SE is a weighted block-jackknife approximation centred on the site-weighted mean of the delete-one estimates. The unequal-block pseudovalue variance in Busing et al. is a distinct estimator. Substituting it changes SEs, intervals and tests and requires the deletion replicates and re-computation of the associated BH family. For a sensitivity analysis on the same deletions, use `h <- n/m`, `tau <- h*theta - (h-1)*x` and `sqrt(mean((tau - estimate)^2/(h-1)))` (use it only when all h > 1). [Weighted jackknife](https://reich.hms.harvard.edu/sites/reich.hms.harvard.edu/files/inline-files/wjack.pdf)
 
 Use a two-sided t test against 1 with B − 1 df. After collecting one row per line and target, run `rxy_results$q <- ave(rxy_results$p, rxy_results$line, FUN = function(p) p.adjust(p, "BH"))`.
 
 ## 5. Test ROH enrichment at the individual and population levels (Fig. 5)
+
+[code modified from OliverPStuart](https://github.com/OliverPStuart/Daustralis_Purging_Manuscript/blob/main/Scripts/RScripts/deleterious_mutation_analysis.R)
 
 **Panel a.** For each bird, count derived homozygotes inside and outside its own ROH for the target and reference sets. Exclude birds with zero target or zero reference homozygotes. For remaining tables with a zero cell, add 0.5 to all four cells. Fit the HC3 model to `log((target_in * ref_out)/(target_out * ref_in))`. Exponentiate marginal means and the temporal contrast to obtain generation-specific ORs and the G21/G16 OR ratio. BH-adjust the six temporal tests.
 
